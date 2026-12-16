@@ -140,3 +140,11 @@ a{color:var(--primary)}
 .app-settings:not([open]) .app-settings-panel{display:none}
 @media(prefers-reduced-motion:no-preference){button,a,.pick{transition:background-color 160ms,border-color 160ms,color 160ms}.app-settings[open] .app-settings-panel{animation:appear 160ms ease-out}}
 @media(max-width:720px){.header-inner{padding:6px 12px}.header-inner h1{font-size:17px}.header-nav{order:3;width:100%;flex-wrap:wrap;gap:2px}.header-nav a{min-height:36px;padding:0 9px;font-size:12px}main{padding:12px}.catalog-grid section{scroll-margin-top:118px}}
+
+/* The brand is always the same home link; tool titles belong to the page. */
+.app-brand-heading,.header-inner>.app-brand{margin:0 auto 0 0;min-width:0}
+.app-brand{display:inline-flex;align-items:center;min-height:44px;font-size:18px;font-weight:650;color:var(--ink);text-decoration:none}
+.app-brand:hover{text-decoration:underline}
+.app-brand:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:4px}
+.page-title{font-size:24px;line-height:1.35;margin:0 0 16px;overflow-wrap:anywhere}
+@media(max-width:720px){.app-brand{font-size:17px}.page-title{font-size:21px}}

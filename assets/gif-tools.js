@@ -1,6 +1,6 @@
-import './help.js?v=2b16c8b1';
-import {accepts,decodeSource,limits,encode,qualitySupported,outputName,scaledPreview} from './image.js?v=2b16c8b1';
-import {releaseAvifWorker} from './codecs.js?v=2b16c8b1';
+import './help.js?v=173f3f5b';
+import {accepts,decodeSource,limits,encode,qualitySupported,outputName,scaledPreview} from './image.js?v=173f3f5b';
+import {releaseAvifWorker} from './codecs.js?v=173f3f5b';
 const $=id=>document.getElementById(id);
 const split=document.body.dataset.mode==='split';
 const files=[],outputs=[];

@@ -33,8 +33,7 @@ function generate(html,config,extraPages={},sources={}){
   let page=root.replace('<title>RasterRelay — 画像一括加工</title>',`<title>${title} — 無料画像変換 | RasterRelay</title>`)
    .replace(/<meta name="description" content="[^"]*">/,`<meta name="description" content="${esc(title+"： "+r.note+" ブラウザ内で一括変換。登録不要。")}">`)
    .replace(canonical(config.base),canonical(config.base+"convert/"+r.slug+"/"))
-   .replace('<h1>RasterRelay</h1>',`<h1>${title}</h1>`)
-   .replace('<main>',`<main>${crumbs("../../",title)}`)
+   .replace('<main>',`<main>${crumbs("../../",title)}<h1 class="page-title">${esc(title)}</h1>`)
    .replace('<body>',`<body class="simple-converter" data-source-mime="${esc(r.src.mime)}" data-source-accept="${esc(r.src.accept)}" data-source-ext="${esc(r.src.extensions.join(","))}" data-output-mime="${esc(r.dst.mime)}">`)
    .replace('画像の一括リサイズ・圧縮・形式変換を行う。',esc(r.note)+" ")
    .replace(/<input id="files"[^>]+>/,`<input id="files" type="file" multiple accept="${esc(r.src.accept)}">`)
@@ -51,7 +50,7 @@ function generate(html,config,extraPages={},sources={}){
  const style=root.match(/<link rel="stylesheet" href="([^"]+)">/)[1].replace("./","../");
  const catalog=`<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="description" content="RasterRelayの画像変換ツール一覧。${routes.length}種類の変換から選べる。">${canonical(config.base+"convert/")}<title>画像変換ツール一覧 | RasterRelay</title><link rel="stylesheet" href="${style}"></head>
-<body><header><div class="header-inner"><h1>変換ツール</h1></div></header><main>${crumbs("../","")}<p class="catalog-count">${routes.length}種類</p><div class="catalog-jump" aria-label="入力形式">${Object.entries(config.formats).map(([id,fmt])=>`<a href="#${id}">${fmt.label}</a>`).join("")}</div><nav class="converter-links" aria-label="GIFツール"><a href="../gif-maker/">GIFアニメーション作成</a> <a href="../gif-splitter/">GIF分解</a></nav><div class="catalog-grid">${Object.entries(config.formats).map(([id,fmt])=>`<section class="panel" id="${id}"><h2>${fmt.label}から変換</h2><div class="converter-grid">${routes.filter(r=>r.from===id).map(r=>link(r,"./")).join("")}</div></section>`).join("")}</div></main></body></html>\n`;
+<body><header><div class="header-inner"></div></header><main>${crumbs("../","")}<h1 class="page-title">変換ツール</h1><p class="catalog-count">${routes.length}種類</p><div class="catalog-jump" aria-label="入力形式">${Object.entries(config.formats).map(([id,fmt])=>`<a href="#${id}">${fmt.label}</a>`).join("")}</div><nav class="converter-links" aria-label="GIFツール"><a href="../gif-maker/">GIFアニメーション作成</a> <a href="../gif-splitter/">GIF分解</a></nav><div class="catalog-grid">${Object.entries(config.formats).map(([id,fmt])=>`<section class="panel" id="${id}"><h2>${fmt.label}から変換</h2><div class="converter-grid">${routes.filter(r=>r.from===id).map(r=>link(r,"./")).join("")}</div></section>`).join("")}</div></main></body></html>\n`;
  const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[config.base,config.base+"convert/",config.base+"gif-maker/",config.base+"gif-splitter/",...routes.map(r=>config.base+"convert/"+r.slug+"/")].map(u=>`  <url><loc>${esc(u)}</loc></url>`).join("\n")+'\n</urlset>\n';
  const files={"index.html":root,"convert/index.html":catalog,...pages,...extraPages,"sitemap.xml":sitemap};
  for(const name of Object.keys(files))if(name.endsWith("index.html"))files[name]=decorate(files[name],config,name);
@@ -62,7 +61,7 @@ function generate(html,config,extraPages={},sources={}){
  return files;
 }
 function stripShell(html){
- return html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'').replace(/<!-- app-shell:start -->[\s\S]*?<!-- app-shell:end -->/g,'');
+ return html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'').replace(/<!-- app-shell:start -->[\s\S]*?<!-- app-shell:end -->/g,'').replace(/<!-- app-brand:start -->[\s\S]*?<!-- app-brand:end -->/g,'');
 }
 function decorate(html,config,name){
  html=stripShell(html);
@@ -88,7 +87,9 @@ function decorate(html,config,name){
  const links=[['','画像加工'],['convert/','変換一覧'],['gif-maker/','GIF作成'],['gif-splitter/','GIF分解']];
  const nav='<nav class="header-nav" aria-label="メインナビゲーション">'+links.map(([route,label])=>'<a href="'+prefix+route+'"'+(url===config.base+route?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
  const settings='<details class="app-settings"><summary>設定</summary><div class="app-settings-panel"><label for="theme-preference">外観<select id="theme-preference"><option value="auto">システム設定に従う</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label></div></details>';
- return html.replace('</div></header>','<!-- app-shell:start -->'+nav+settings+'<!-- app-shell:end --></div></header>').replace('</head>','<!-- shared-head:start -->\n'+common+'\n<!-- shared-head:end -->\n</head>');
+ const brand='<a class="app-brand" href="'+prefix+'">RasterRelay</a>';
+ const brandMarkup=name==='index.html'?'<h1 class="app-brand-heading">'+brand+'</h1>':brand;
+ return html.replace('<div class="header-inner">','<div class="header-inner"><!-- app-brand:start -->'+brandMarkup+'<!-- app-brand:end -->').replace('</div></header>','<!-- app-shell:start -->'+nav+settings+'<!-- app-shell:end --></div></header>').replace('</head>','<!-- shared-head:start -->\n'+common+'\n<!-- shared-head:end -->\n</head>');
 }
 function versionRefs(text,version){
  return text.replace(/(\.(?:js|css)\?v=)[A-Za-z0-9_-]+(?=["'])/g,(_,prefix)=>prefix+version);

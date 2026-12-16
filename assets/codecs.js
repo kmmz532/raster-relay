@@ -1,11 +1,11 @@
-import {encodeIco,encodeApng} from './containers.js?v=2b16c8b1';
+import {encodeIco,encodeApng} from './containers.js?v=173f3f5b';
 // Load optional codecs only for their specific formats.
 let avifWorker;
 export function releaseAvifWorker(){avifWorker?.terminate();avifWorker=null;}
 function encodeAvif(canvas,quality,signal){
   signal?.throwIfAborted();
   const {width,height}=canvas,pixels=canvas.getContext('2d').getImageData(0,0,width,height).data;
-  avifWorker ||= new Worker(new URL('./avif-worker.js?v=2b16c8b1',import.meta.url),{type:'module'});
+  avifWorker ||= new Worker(new URL('./avif-worker.js?v=173f3f5b',import.meta.url),{type:'module'});
   const worker=avifWorker;
   return new Promise((resolve,reject)=>{
     let timer;
