@@ -71,16 +71,19 @@ test('説明をヘルプに集約し、必要な警告・結果だけ表示す�
  await expect(page.locator('#data-warning')).toBeHidden();
 });
 
-test('加工前後を必要時だけプレビューする',async({page})=>{
+test('加工前後のサムネイルを常時表示しクリックで拡大する',async({page})=>{
  await open(page);await page.locator('#files').setInputFiles(await imageFile(page,'preview.png',32,24));
  await expect(page.locator('#preview-dialog')).toBeHidden();
- await page.getByRole('button',{name:'プレビュー',exact:true}).click();
+ await expect(page.locator('.source-thumb')).toBeVisible();
+ await expect(page.locator('.thumb')).toHaveCount(0);
+ await page.locator('.source-thumb').click();
  await expect(page.locator('#preview-dialog')).toBeVisible();
  await expect(page.locator('#preview-after-panel')).toBeHidden();
  await expect.poll(()=>page.locator('#preview-before').evaluate(img=>img.naturalWidth)).toBe(32);
  await page.keyboard.press('Escape');await expect(page.locator('#preview-dialog')).toBeHidden();
  await page.locator('#run').click();await expect(page.locator('#result-status')).toContainText('成功 1 / 1枚');
- await page.getByRole('button',{name:'プレビュー',exact:true}).click();
+ await expect(page.locator('.source-thumb')).toBeVisible();await expect(page.locator('.thumb')).toBeVisible();
+ await page.locator('.thumb').click();
  await expect(page.locator('#preview-after-panel')).toBeVisible();
  await expect.poll(()=>page.locator('#preview-after').evaluate(img=>img.naturalWidth)).toBe(32);
  await page.getByRole('button',{name:'閉じる',exact:true}).click();

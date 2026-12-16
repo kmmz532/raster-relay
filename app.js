@@ -1,5 +1,5 @@
 import './assets/help.js?v=173f3f5b';
-import { accepts, limits, settingsValid, processImage, outputName, qualitySupported, decodeSource } from './assets/image.js?v=173f3f5b';
+import { accepts, limits, settingsValid, processImage, outputName, qualitySupported, decodeSource, scaledPreview } from './assets/image.js?v=173f3f5b';
 const $ = id => document.getElementById(id);
 const rows = [];
 const sourceMime = document.body.dataset.sourceMime;
@@ -16,6 +16,45 @@ const settings = () => fixedOutput ? ({
 const validSettings=()=>{const s=settings();return settingsValid(s)&&(s.naming!=='sequence'||(Number.isInteger(s.sequenceStart)&&s.sequenceStart>=0&&s.sequenceStart<=999999));};
 const results = () => rows.filter(row => row.result);
 function release(row) { if (row.url) URL.revokeObjectURL(row.url); if(row.thumbUrl&&row.thumbUrl!==row.url)URL.revokeObjectURL(row.thumbUrl);row.thumbUrl=null;row.url = null; row.result = null; row.error = ''; }
+function dispose(row) {
+  release(row);
+  if(row.sourceUrl) URL.revokeObjectURL(row.sourceUrl);
+  row.sourceUrl=null; row.thumbButton=null;
+}
+let thumbnailTask=null;
+function scheduleThumbnails(){
+  if(busy||thumbnailTask||!rows.some(row=>row.sourceState==='pending'))return;
+  thumbnailTask=(async()=>{
+    while(!busy){
+      const row=rows.find(row=>row.sourceState==='pending');
+      if(!row)break;
+      row.sourceState='loading';
+      try{
+        const bitmap=await decodeSource(row.file);
+        try{
+          if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>limits.pixels)throw new Error('Image size limit');
+          const blob=await scaledPreview(bitmap,160);
+          if(rows.includes(row)){row.sourceUrl=URL.createObjectURL(blob);row.sourceState='ready';}
+        }finally{bitmap.close();}
+      }catch{row.sourceState='error';}
+      if(rows.includes(row))updateThumbnails(row);
+    }
+  })().finally(()=>{thumbnailTask=null;scheduleThumbnails();});
+}
+function updateThumbnails(row){
+  const trigger=row.thumbButton;
+  if(!trigger)return;
+  const tile=(url,label,cls,placeholder)=>{
+    const box=node('span',undefined,'preview-tile');
+    if(url){
+      const img=node('img',undefined,cls);img.src=url;img.alt='';img.loading='lazy';img.decoding='async';box.append(img);
+    }else box.append(node('span',placeholder,'preview-placeholder'));
+    box.append(node('span',label,'preview-label'));
+    return box;
+  };
+  trigger.replaceChildren(tile(row.sourceUrl,'加工前','source-thumb',row.sourceState==='error'?'表示不可':'…'));
+  if(row.result)trigger.append(tile(row.thumbUrl||row.url,'加工後','thumb','表示不可'));
+}
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a'); link.href = url; link.download = name; link.click();
@@ -59,7 +98,9 @@ function render() {
   }
   $('list').replaceChildren(...rows.map(row => {
     const li = node('li'), info = node('div', undefined, 'file-info'), details = node('div');
-    if (row.url) { const img = node('img', undefined, 'thumb'); img.src = row.thumbUrl||row.url;img.loading='lazy';img.decoding='async'; img.alt = '加工後のサムネイル'; info.append(img); }
+    const trigger=button('',()=>preview(row),busy);
+    trigger.className='preview-trigger';trigger.setAttribute('aria-label','プレビュー');trigger.setAttribute('aria-haspopup','dialog');trigger.title=row.file.name+' の拡大表示';
+    row.thumbButton=trigger;updateThumbnails(row);info.append(trigger);
     details.append(node('span', row.file.name, 'file-name'));
     details.append(node('small', formatBytes(row.file.size) + (row.result ? ' → ' + formatBytes(row.result.blob.size) + ' · ' + row.result.width + ' × ' + row.result.height + ' px' : '')));
     if (row.result && row.result.name !== row.file.name) details.append(node('small', row.result.name));
@@ -67,8 +108,7 @@ function render() {
     info.append(details);
     const actions = node('div', undefined, 'file-buttons');
     if (row.result) actions.append(button('保存', () => download(row.result.blob, row.result.name), busy));
-    actions.append(button('プレビュー', () => preview(row), busy));
-    actions.append(button('削除', () => { release(row); rows.splice(rows.indexOf(row), 1); render(); }, busy));
+    actions.append(button('削除', () => { dispose(row); rows.splice(rows.indexOf(row), 1); render(); }, busy));
     li.append(info, actions); return li;
   }));
   const done = results(), before = done.reduce((n, row) => n + row.file.size, 0), after = done.reduce((n, row) => n + row.result.blob.size, 0);
@@ -83,6 +123,7 @@ function render() {
   $('result-status').textContent = done.length || failed
     ? '成功 ' + done.length + ' / ' + rows.length + '枚 · 失敗 ' + failed + '枚'
     : '';
+  scheduleThumbnails();
 }
 const previewDialog = $('preview-dialog');
 let previewSource = null;
@@ -139,7 +180,7 @@ function add(files) {
       if (total + file.size > limits.totalBytes) reasons.add('合計100 MB以下');
       continue;
     }
-    rows.push({file, result: null, url: null, error: ''}); total += file.size;
+    rows.push({file, result: null, url: null, error: '',sourceState:'pending',sourceUrl:null,thumbButton:null}); total += file.size;
   }
   $('notice').textContent = rejected ? rejected + '枚を追加できませんでした（' + [...reasons].join(' / ') + '）。' : '';
   render();
@@ -147,7 +188,7 @@ function add(files) {
 $('files').addEventListener('change', event => { add(event.target.files); event.target.value = ''; });
 for (const event of ['dragenter', 'dragover']) $('drop').addEventListener(event, e => { e.preventDefault(); if (!busy) $('drop').classList.add('dragging'); });
 for (const event of ['dragleave', 'drop']) $('drop').addEventListener(event, e => { e.preventDefault(); $('drop').classList.remove('dragging'); if (event === 'drop') add(e.dataTransfer.files); });
-$('clear').addEventListener('click', () => { rows.forEach(release); rows.length = 0; $('notice').textContent = ''; render(); });
+$('clear').addEventListener('click', () => { rows.forEach(dispose); rows.length = 0; $('notice').textContent = ''; render(); });
 const presets = {web:['image/webp',1600,300], mail:['image/jpeg',1280,500], upload:['image/jpeg',4096,100]};
 function invalidate() {
   if (results().length || rows.some(r => r.error)) { rows.forEach(release); $('notice').textContent = '設定を変更しました。もう一度加工してください。'; }
@@ -180,6 +221,7 @@ $('run').addEventListener('click', async () => {
   $('notice').textContent = ''; $('progress-wrap').hidden = false; $('progress').max = rows.length; $('progress').value = 0;
   render();
   try {
+    await thumbnailTask;
     for (const row of rows) {
       if (signal.aborted) break;
       $('progress-text').textContent = (finished + 1) + ' / ' + rows.length + '枚目を加工中… ' + row.file.name;

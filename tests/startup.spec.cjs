@@ -87,3 +87,27 @@ test('外観設定は全ページに反映し、システム設定にも追従�
  await page.goto('http://127.0.0.1:8765/gif-splitter/');await expect(page.locator('html')).toHaveAttribute('data-theme','auto');
  await page.setViewportSize({width:320,height:800});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('全ページの共通ブランドリンクはトップに戻る',async({request,page})=>{
+ const config=require('../scripts/converter-pages.json'),routes=require('../scripts/generate-converters.cjs').routesFor(config),root='http://127.0.0.1:8765/';
+ for(const path of ['','convert/','gif-maker/','gif-splitter/',...routes.map(r=>'convert/'+r.slug+'/')]){
+  const res=await request.get(root+path);const html=await res.text();const brand=html.match(/<a class="app-brand" href="([^"]+)">RasterRelay<\/a>/g)||[];
+  expect(brand).toHaveLength(1);const href=brand[0].match(/href="([^"]+)"/)[1];expect(new URL(href,root+path).href).toBe(root);
+  expect((html.match(/<h1(?:\s|>)/g)||[]).length).toBe(1);
+ }
+ await page.goto(root+'convert/png-to-ico/');await expect(page.locator('main h1')).toHaveText('PNG to ICO');
+ await page.locator('.app-brand').click();await expect(page).toHaveURL(root);await expect(page.locator('#workspace')).toBeVisible();
+});
+test('元画像の一覧プレビューを縮小し、設定変更でも保持する',async({page})=>{
+ await page.addInitScript(()=>{window.revokedURLs=[];const revoke=URL.revokeObjectURL;URL.revokeObjectURL=url=>{window.revokedURLs.push(url);revoke.call(URL,url);};});
+ await open(page);await page.locator('#files').setInputFiles(await imageFile(page,'original.png',800,600));
+ await expect(page.locator('.source-thumb')).toBeVisible();
+ const size=await page.locator('.source-thumb').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]});expect(size).toEqual([160,120]);
+ const src=await page.locator('.source-thumb').getAttribute('src');
+ await page.locator('#format').selectOption('image/png');await page.locator('#target').fill('0');
+ await expect(page.locator('.source-thumb')).toHaveAttribute('src',src);
+ await page.locator('#run').click();await expect(page.locator('#result-status')).toContainText('成功 1 / 1枚');await expect(page.locator('.thumb')).toBeVisible();
+ await page.locator('#edge').fill('400');await expect(page.locator('.thumb')).toHaveCount(0);await expect(page.locator('.source-thumb')).toHaveAttribute('src',src);
+ await page.getByRole('button',{name:'削除',exact:true}).click();await expect(page.locator('.source-thumb')).toHaveCount(0);
+ expect(await page.evaluate(url=>window.revokedURLs.includes(url),src)).toBe(true);
+});

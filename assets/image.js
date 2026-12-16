@@ -24,7 +24,7 @@ export async function decodeSource(file) {
 }
 export async function scaledPreview(source,maxEdge=512){
  const scale=Math.min(1,maxEdge/Math.max(source.width,source.height));
- if(scale===1)return encode(source,'image/png');
+ if(scale===1&&typeof source.toBlob==='function')return encode(source,'image/png');
  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(source.width*scale));c.height=Math.max(1,Math.round(source.height*scale));
  try{const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(source,0,0,c.width,c.height);return await encode(c,'image/png');}finally{c.width=c.height=1;}
 }

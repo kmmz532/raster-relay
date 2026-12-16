@@ -148,3 +148,13 @@ a{color:var(--primary)}
 .app-brand:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:4px}
 .page-title{font-size:24px;line-height:1.35;margin:0 0 16px;overflow-wrap:anywhere}
 @media(max-width:720px){.app-brand{font-size:17px}.page-title{font-size:21px}}
+
+/* Compact, immediately visible before/after images; the image control opens the existing dialog. */
+.file-info>div{min-width:0}
+.file-info button.preview-trigger{display:flex;align-items:flex-start;gap:4px;flex:none;border:0;border-radius:8px;padding:2px;min-height:44px;color:var(--muted);font-weight:400;background:transparent}
+.file-info button.preview-trigger:hover:not(:disabled){background:var(--soft)}
+.preview-tile{display:grid;justify-items:center;gap:2px;min-width:0}
+.preview-tile .thumb,.preview-tile .source-thumb,.preview-placeholder{display:block;width:58px;height:58px;object-fit:contain;border-radius:6px;background:var(--bg)}
+.preview-placeholder{display:grid;place-items:center;font-size:10px;color:var(--muted)}
+.preview-label{font-size:10px;line-height:1.2;color:var(--muted)}
+@media(max-width:380px){.preview-tile .thumb,.preview-tile .source-thumb,.preview-placeholder{width:48px;height:48px}.file-info{gap:8px}}
