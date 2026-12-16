@@ -1,7 +1,8 @@
 *{box-sizing:border-box}
-:root{color-scheme:light dark;--bg:#f5f6f8;--panel:#fff;--ink:#172334;--muted:#5e6b7d;--line:#dbe1e8;--accent:#2357b5;--soft:#edf3ff;--error:#a52626}
-@media(prefers-color-scheme:dark){:root{--bg:#101722;--panel:#192332;--ink:#ecf1f7;--muted:#aab8ca;--line:#39485c;--accent:#a8c5ff;--soft:#23364f;--error:#ffaaaa}}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}
+:root{color-scheme:light dark;--primary:light-dark(#475d92,#b2c5ff);--on-primary:light-dark(#fff,#162d60);--primary-container:light-dark(#dbe2ff,#304578);--on-primary-container:light-dark(#132452,#dbe2ff);--bg:light-dark(#faf9ff,#111318);--panel:light-dark(#f0f0f7,#1e2027);--ink:light-dark(#1a1b21,#e3e2e9);--muted:light-dark(#454752,#c4c6d0);--line:light-dark(#c4c6d0,#454752);--accent:var(--primary);--soft:var(--primary-container);--error:light-dark(#ba1a1a,#ffb4ab)}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
 header{background:var(--panel);border-bottom:1px solid var(--line)}
 .header-inner,main{max-width:1160px;margin:auto;padding:16px 24px}
 .header-inner,.section-head,.actions{display:flex;align-items:center;gap:12px}
@@ -9,7 +10,7 @@ header{background:var(--panel);border-bottom:1px solid var(--line)}
 .header-inner h1{font-size:21px;line-height:1.3;margin:0;font-weight:750}
  .muted,small{color:var(--muted)}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:16px;align-items:start}
-.panel{min-width:0;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.panel{min-width:0;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
 h2{font-size:18px;margin:0 0 15px}.section-head h2{margin:0}.section-head{margin-bottom:16px;flex-wrap:wrap}
 .drop{text-align:center;padding:26px 12px;border:2px dashed var(--line);border-radius:10px;background:var(--bg);position:relative}
 .drop:focus-within,.drop.dragging{border-color:var(--accent);background:var(--soft)}
@@ -18,7 +19,7 @@ h2{font-size:18px;margin:0 0 15px}.section-head h2{margin:0}.section-head{margin
 button,input,select{font:inherit;color:inherit}
 button,select,input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px}
 button{cursor:pointer;font-weight:650}button:disabled{opacity:.48;cursor:not-allowed}
-button.primary{background:#2357b5;border-color:#2357b5;color:#fff}button.quiet{color:var(--muted);border-color:transparent}
+button.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}button.quiet{color:var(--muted);border-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .field-heading,.heading-with-help,.check-row{display:flex;align-items:center;gap:4px;min-width:0}
@@ -111,3 +112,31 @@ progress{width:100%;height:14px;accent-color:var(--accent)}#progress-wrap{margin
 .gif-tool #split-options summary{cursor:pointer;font-weight:650;min-height:44px;align-content:center}.gif-tool input[type=text],.gif-tool input[type=color]{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 12px}.gif-tool input[type=range]{min-height:44px;accent-color:var(--accent)}.gif-tool .frame-grid figcaption{overflow-wrap:anywhere;font-size:13px}.gif-tool .split-basic{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.gif-tool .frame-settings input[type=color]{padding:4px}.gif-tool #split-quality-value{font-variant-numeric:tabular-nums}
 
 .help-popover.hover-help{position:fixed;position-area:none;position-try-fallbacks:none;inset:auto;left:var(--help-x,8px);top:var(--help-y,8px);margin:0;justify-self:auto;animation:none}
+
+/* Shared Material-inspired app shell. Keep touch targets and converter layouts. */
+header{position:sticky;top:0;z-index:5}
+.header-inner{max-width:1240px!important;min-height:60px;padding:8px 16px;gap:8px;flex-wrap:wrap}
+.header-inner h1{font-size:18px;font-weight:650;min-width:0;overflow-wrap:anywhere;margin-right:auto}
+main{max-width:1240px;padding:20px 16px}
+.simple-converter main,.gif-tool main{max-width:820px}
+.panel{padding:14px;border-radius:16px}
+button:not(.help-chip),.pick{border-radius:999px}
+button:not(.primary):not(.help-chip){color:var(--primary);background:transparent}
+button:not(.primary):not(.help-chip):hover:not(:disabled){border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,transparent)}
+button.primary:hover:not(:disabled){filter:brightness(.94)}
+select,input[type=number],#advanced input[type=text],.gif-tool input[type=text]{border-radius:6px;background:var(--panel)}
+a{color:var(--primary)}
+.catalog-jump a,.converter-grid a,.converter-links a{border-radius:999px;background:transparent}
+.header-nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.header-nav a,.app-settings summary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border-radius:999px;text-decoration:none;color:var(--primary);font-weight:550}
+.header-nav a:hover,.app-settings summary:hover{background:color-mix(in srgb,var(--primary) 8%,transparent)}
+.header-nav a[aria-current="page"]{background:var(--primary-container);color:var(--on-primary-container)}
+.app-settings{position:relative;flex:none}
+.app-settings summary{cursor:pointer;list-style:none;border:1px solid var(--line)}
+.app-settings summary::-webkit-details-marker{display:none}
+.app-settings-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(240px,calc(100vw - 32px));padding:12px;display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #0002}
+.app-settings-panel label{display:grid;gap:4px}
+.app-settings-panel select{width:100%}
+.app-settings:not([open]) .app-settings-panel{display:none}
+@media(prefers-reduced-motion:no-preference){button,a,.pick{transition:background-color 160ms,border-color 160ms,color 160ms}.app-settings[open] .app-settings-panel{animation:appear 160ms ease-out}}
+@media(max-width:720px){.header-inner{padding:6px 12px}.header-inner h1{font-size:17px}.header-nav{order:3;width:100%;flex-wrap:wrap;gap:2px}.header-nav a{min-height:36px;padding:0 9px;font-size:12px}main{padding:12px}.catalog-grid section{scroll-margin-top:118px}}

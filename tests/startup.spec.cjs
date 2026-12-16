@@ -38,14 +38,14 @@ test('PWA: サブディレクトリ公開・実サーバー停止・基本変換
  const server=http.createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost');
-   if(!url.pathname.startsWith('/low-latte/')){res.writeHead(404);res.end();return;}
-   let relative=url.pathname.slice('/low-latte/'.length);if(!relative||relative.endsWith('/'))relative+='index.html';
+   if(!url.pathname.startsWith('/raster-relay/')){res.writeHead(404);res.end();return;}
+   let relative=url.pathname.slice('/raster-relay/'.length);if(!relative||relative.endsWith('/'))relative+='index.html';
    const file=path.resolve(root,relative);if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end();return;}
    let bytes=await fs.readFile(file);if(nextRelease&&relative==='convert/png-to-ico/index.html')bytes=Buffer.from(bytes.toString().replace(/(<meta name="rasterrelay-release" content=")[^"]+/, '$1future-release'));requests.push(url.pathname);res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);
   }catch{res.writeHead(404);res.end();}
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const origin='http://127.0.0.1:'+server.address().port,base=origin+'/low-latte/';
+ const origin='http://127.0.0.1:'+server.address().port,base=origin+'/raster-relay/';
  let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});};
  try{
@@ -55,7 +55,7 @@ test('PWA: サブディレクトリ公開・実サーバー停止・基本変換
   expect(await page.evaluate(async()=> (await navigator.serviceWorker.ready).scope)).toBe(base);
   await page.goto(base+'convert/png-to-ico/');await expect(page.locator('#workspace')).toBeVisible();
   await expect.poll(()=>page.evaluate(async url=>Boolean(await caches.match(url)),base+'convert/png-to-ico/')).toBe(true);
-  expect(requests).not.toContain('/low-latte/convert/jpg-to-webp/');
+  expect(requests).not.toContain('/raster-relay/convert/jpg-to-webp/');
   expect(await page.evaluate(async url=>Boolean(await caches.match(url)),base+'convert/jpg-to-webp/')).toBe(false);
   const cached=await page.evaluate(async url=>(await caches.match(url)).text(),base+'convert/png-to-ico/');
   nextRelease=true;await page.reload();await expect(page.locator('meta[name=rasterrelay-release]')).toHaveAttribute('content','future-release');
@@ -74,4 +74,16 @@ test('大きな加工結果は一覧サムネイルのみ縮小する',async({pa
  await open(page);await page.locator('#files').setInputFiles(await imageFile(page,'large.png',800,600));await page.locator('#format').selectOption('image/png');await page.locator('#target').fill('0');await page.locator('#run').click();await expect(page.locator('#result-status')).toContainText('成功 1 / 1枚');
  expect(await page.locator('.thumb').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]})).toEqual([512,384]);
  await page.getByRole('button',{name:'プレビュー',exact:true}).click();expect(await page.locator('#preview-after').evaluate(async img=>{await img.decode();return [img.naturalWidth,img.naturalHeight]})).toEqual([800,600]);
+});
+
+test('外観設定は全ページに反映し、システム設定にも追従する',async({page})=>{
+ await page.emulateMedia({colorScheme:'light'});await open(page);
+ await page.locator('.app-settings summary').click();await page.locator('#theme-preference').selectOption('dark');
+ await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ expect(await page.locator('html').evaluate(el=>getComputedStyle(el).colorScheme)).toBe('dark');
+ await page.goto('http://127.0.0.1:8765/convert/png-to-ico/');await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.locator('.app-settings summary').click();await page.locator('#theme-preference').selectOption('auto');
+ await page.emulateMedia({colorScheme:'dark'});await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content','#1e2027');
+ await page.goto('http://127.0.0.1:8765/gif-splitter/');await expect(page.locator('html')).toHaveAttribute('data-theme','auto');
+ await page.setViewportSize({width:320,height:800});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

@@ -26,7 +26,7 @@ Canvas/createImageBitmap/toBlobで画像処理。圧縮の画質探索は最大7
 
 ## 変換専用URL
 
-9形式の異なる入出力の全72組の専用ページは `convert/<from>-to-<to>/`。入力・出力を固定し、容量制限なし・追加縮小なしを初期値とする。ICOは長辺256px、他は8192pxの上限。専用ツールは1カラムで画像追加・変換・保存を主操作とし、入力・出力形式は見出し・ページ定義で確定するため変更不能なフォームを置かない。オプションを開いた場合のみ長辺上限と、JPEG/WebP/AVIFの場合のみ画質を設定できる。容量・回転・固定寸法・連番等の詳細加工は汎用ページに集約する。単一結果は個別保存、複数結果の場合はZIPも提示する。全組を入力形式別に一覧化した convert/index.html とパンくず、逆変換・同入力の関連リンクを置く。生成元はindex.htmlとscripts/converter-pages.json、生成コマンドはnode scripts/generate-converters.cjs。sitemap.xmlとcanonicalは公開ベース https://kmmz.jp/low-latte/ に合わせる。SEOの根拠と評価は[調査記録](research/searches/2026-12-16-conversion-seo.md)。
+9形式の異なる入出力の全72組の専用ページは `convert/<from>-to-<to>/`。入力・出力を固定し、容量制限なし・追加縮小なしを初期値とする。ICOは長辺256px、他は8192pxの上限。専用ツールは1カラムで画像追加・変換・保存を主操作とし、入力・出力形式は見出し・ページ定義で確定するため変更不能なフォームを置かない。オプションを開いた場合のみ長辺上限と、JPEG/WebP/AVIFの場合のみ画質を設定できる。容量・回転・固定寸法・連番等の詳細加工は汎用ページに集約する。単一結果は個別保存、複数結果の場合はZIPも提示する。全組を入力形式別に一覧化した convert/index.html とパンくず、逆変換・同入力の関連リンクを置く。生成元はindex.htmlとscripts/converter-pages.json、生成コマンドはnode scripts/generate-converters.cjs。sitemap.xmlとcanonicalは公開ベース https://kmmz.jp/raster-relay/ に合わせる。SEOの根拠と評価は[調査記録](research/searches/2026-12-16-conversion-seo.md)。
 
 ## 汎用加工の拡張・アニメーションツール
 
@@ -39,3 +39,7 @@ Canvas/createImageBitmap/toBlobで画像処理。圧縮の画質探索は最大7
 全76ページにmanifest、favicon、Apple Touch Icon、OGP・Xカードを生成し、正規URLとタイトル・説明を同期する。トップWebApplication（無料）と子ページBreadcrumbListを生成。OGPは1200×630の共通PNG。Service Workerはアプリ固有scopeとキャッシュ接頭辞で、トップ・一覧・GIFツール・基本資産を事前取得し、専用ページは訪問時に取得。ナビゲーションはnetwork-first、固定資産はcache-first。CDN依存のオフライン動作は保証しない。未訪問ページはオフライン案内。更新時の強制再読み込みなし、ユーザー画像・Blobの永続キャッシュなし。キャッシュ版は生成物・スクリプト・資産内容から決定的に自動生成する。全ページのローカルJS/CSSおよびモジュール参照に共通リビジョンを付与し、手動のクエリ版管理を不要にする。既存Workerは異なるリビジョンのHTMLを旧キャッシュに保存しない。インストール時に主要ページのリビジョンを照合する。全ページを事前取得せず、未訪問ページの転送を抑える。
 
 一覧のサムネイルは長辺512px以下に縮小し、lazy loading・async decodingを使用する。TIFFの比較用PNGは1024px以下。大きい出力の一覧サムネイルは加工キャンバスに基づく参考表示とし、実際の出力ファイルは変更しない。ネイティブ表示可能な形式の比較はエンコード結果を表示する。Lighthouseやメモリ使用量の実測は未実施。
+
+## 共通UI
+
+Material系の共通配色・コンパクトなナビゲーション・丸型ボタン・フォームを全76ページに適用。設定の外観はシステム連動／ライト／ダーク。専用変換の簡潔な構成と既存の画像処理を維持。外観設定のみアプリ固有のlocalStorageに保存する。

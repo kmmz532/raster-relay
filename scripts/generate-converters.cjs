@@ -10,7 +10,7 @@ function routesFor(config){
  }));
 }
 function generate(html,config,extraPages={},sources={}){
- html=html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'');
+ html=stripShell(html);
  const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
  const routes=routesFor(config);
  const canonical=url=>`<link rel="canonical" href="${esc(url)}">`;
@@ -61,12 +61,16 @@ function generate(html,config,extraPages={},sources={}){
  files["assets/pwa-release.js"]=releaseManifest(files,version);
  return files;
 }
+function stripShell(html){
+ return html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'').replace(/<!-- app-shell:start -->[\s\S]*?<!-- app-shell:end -->/g,'');
+}
 function decorate(html,config,name){
  html=html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'');
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const decode=s=>s.replace(/&(amp|quot|lt|gt);/g,(_,x)=>({amp:'&',quot:'"',lt:'<',gt:'>'}[x]));
  const prefix='../'.repeat(name.split('/').length-1)||'./';
- const url=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+ const url=config.base+(name==='index.html'?'':name.slice(0,-10));
+ html=html.replace(/<link rel="canonical" href="[^"]+">/,'<link rel="canonical" href="'+esc(url)+'">');
  const title=decode(html.match(/<title>([^<]+)<\/title>/)[1]);
  const description=decode(html.match(/<meta name="description" content="([^"]+)"/)[1]);
  if(!url)throw new Error('No canonical: '+name);
@@ -80,8 +84,11 @@ function decorate(html,config,name){
  const structured=graph.length?'<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@graph':graph}).replaceAll('<','\\u003c')+'</script>':'';
  const meta=(property,content)=>'<meta property="'+property+'" content="'+esc(content)+'">';
  const twitter=(name,content)=>'<meta name="'+name+'" content="'+esc(content)+'">';
- const common=['<meta name="rasterrelay-release" content="__RASTERRELAY_RELEASE__">','<link rel="icon" href="'+prefix+'assets/icon.svg" type="image/svg+xml">','<link rel="icon" href="'+prefix+'assets/icon-48.png" type="image/png" sizes="48x48">','<link rel="apple-touch-icon" href="'+prefix+'assets/apple-touch-icon.png" sizes="180x180">','<link rel="manifest" href="'+prefix+'manifest.webmanifest">','<meta name="theme-color" content="#173354">',meta('og:type','website'),meta('og:site_name','RasterRelay'),meta('og:locale','ja_JP'),meta('og:title',title),meta('og:description',description),meta('og:url',url),meta('og:image',image),meta('og:image:type','image/png'),meta('og:image:width','1200'),meta('og:image:height','630'),meta('og:image:alt','RasterRelay — Image tools in your browser'),twitter('twitter:card','summary_large_image'),twitter('twitter:title',title),twitter('twitter:description',description),twitter('twitter:image',image),structured,'<script type="module" src="'+prefix+'assets/pwa.js?v=1"></script>'].filter(Boolean).join('\n');
- return html.replace('</head>','<!-- shared-head:start -->\n'+common+'\n<!-- shared-head:end -->\n</head>');
+ const common=['<meta name="rasterrelay-release" content="__RASTERRELAY_RELEASE__">','<link rel="icon" href="'+prefix+'assets/icon.svg" type="image/svg+xml">','<link rel="icon" href="'+prefix+'assets/icon-48.png" type="image/png" sizes="48x48">','<link rel="apple-touch-icon" href="'+prefix+'assets/apple-touch-icon.png" sizes="180x180">','<link rel="manifest" href="'+prefix+'manifest.webmanifest">','<meta name="theme-color" content="#f0f0f7">','<script src="'+prefix+'assets/theme.js?v=1"></script>',meta('og:type','website'),meta('og:site_name','RasterRelay'),meta('og:locale','ja_JP'),meta('og:title',title),meta('og:description',description),meta('og:url',url),meta('og:image',image),meta('og:image:type','image/png'),meta('og:image:width','1200'),meta('og:image:height','630'),meta('og:image:alt','RasterRelay — Image tools in your browser'),twitter('twitter:card','summary_large_image'),twitter('twitter:title',title),twitter('twitter:description',description),twitter('twitter:image',image),structured,'<script type="module" src="'+prefix+'assets/pwa.js?v=1"></script>'].filter(Boolean).join('\n');
+ const links=[['','画像加工'],['convert/','変換一覧'],['gif-maker/','GIF作成'],['gif-splitter/','GIF分解']];
+ const nav='<nav class="header-nav" aria-label="メインナビゲーション">'+links.map(([route,label])=>'<a href="'+prefix+route.replace(/^$/,'./')+'"'+(url===config.base+route?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
+ const settings='<details class="app-settings"><summary>設定</summary><div class="app-settings-panel"><label for="theme-preference">外観<select id="theme-preference"><option value="auto">システム設定に従う</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label></div></details>';
+ return html.replace('</div></header>','<!-- app-shell:start -->'+nav+settings+'<!-- app-shell:end --></div></header>').replace('</head>','<!-- shared-head:start -->\n'+common+'\n<!-- shared-head:end -->\n</head>');
 }
 function versionRefs(text,version){
  return text.replace(/(\.(?:js|css)\?v=)[A-Za-z0-9_-]+(?=["'])/g,(_,prefix)=>prefix+version);
@@ -96,7 +103,7 @@ function releaseVersion(files,sources){
 }
 function releaseManifest(files,version){
  const pages=Object.keys(files).filter(n=>n.endsWith('index.html')).map(n=>n.slice(0,-10));
- const core=['./','convert/','gif-maker/','gif-splitter/','offline.html','manifest.webmanifest','assets/icon.svg','assets/icon-48.png','assets/apple-touch-icon.png','assets/icon-192.png','assets/icon-512.png',...['assets/style.css','app.js','assets/help.js','assets/image.js','assets/codecs.js','assets/containers.js','assets/avif-worker.js','assets/gif-tools.js','assets/pwa.js'].map(n=>n+'?v='+version)];
+ const core=['./','convert/','gif-maker/','gif-splitter/','offline.html','manifest.webmanifest','assets/icon.svg','assets/icon-48.png','assets/apple-touch-icon.png','assets/icon-192.png','assets/icon-512.png',...['assets/style.css','app.js','assets/help.js','assets/image.js','assets/codecs.js','assets/containers.js','assets/avif-worker.js','assets/gif-tools.js','assets/pwa.js','assets/theme.js'].map(n=>n+'?v='+version)];
  return 'const RELEASE='+JSON.stringify({version,pages,core})+';\n';
 }
 
@@ -107,7 +114,7 @@ if(require.main===module){
  if(output!==root&&output!==path.join(root,'_site'))throw new Error('Use --output _site');
  const read=name=>fs.readFileSync(path.join(root,name),'utf8');
  const extras=Object.fromEntries(['gif-maker/index.html','gif-splitter/index.html'].map(n=>[n,read(n)]));
- const sources=Object.fromEntries(["app.js","assets/image.js","assets/gif-tools.js","assets/style.css","assets/codecs.js","assets/containers.js","assets/avif-worker.js","assets/help.js","assets/pwa.js","assets/icon.svg","sw.js","manifest.webmanifest","offline.html"].map(n=>[n,read(n)]));
+ const sources=Object.fromEntries(["app.js","assets/image.js","assets/gif-tools.js","assets/style.css","assets/codecs.js","assets/containers.js","assets/avif-worker.js","assets/help.js","assets/pwa.js","assets/theme.js","assets/icon.svg","sw.js","manifest.webmanifest","offline.html"].map(n=>[n,read(n)]));
  const crypto=require('node:crypto');
  for(const n of ["assets/icon-48.png","assets/apple-touch-icon.png","assets/icon-192.png","assets/icon-512.png","assets/ogp.png"]){
   const data=fs.readFileSync(path.join(root,n));
