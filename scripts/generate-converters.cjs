@@ -65,7 +65,7 @@ function stripShell(html){
  return html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'').replace(/<!-- app-shell:start -->[\s\S]*?<!-- app-shell:end -->/g,'');
 }
 function decorate(html,config,name){
- html=html.replace(/<!-- shared-head:start -->[\s\S]*?<!-- shared-head:end -->\n?/g,'');
+ html=stripShell(html);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const decode=s=>s.replace(/&(amp|quot|lt|gt);/g,(_,x)=>({amp:'&',quot:'"',lt:'<',gt:'>'}[x]));
  const prefix='../'.repeat(name.split('/').length-1)||'./';
@@ -86,7 +86,7 @@ function decorate(html,config,name){
  const twitter=(name,content)=>'<meta name="'+name+'" content="'+esc(content)+'">';
  const common=['<meta name="rasterrelay-release" content="__RASTERRELAY_RELEASE__">','<link rel="icon" href="'+prefix+'assets/icon.svg" type="image/svg+xml">','<link rel="icon" href="'+prefix+'assets/icon-48.png" type="image/png" sizes="48x48">','<link rel="apple-touch-icon" href="'+prefix+'assets/apple-touch-icon.png" sizes="180x180">','<link rel="manifest" href="'+prefix+'manifest.webmanifest">','<meta name="theme-color" content="#f0f0f7">','<script src="'+prefix+'assets/theme.js?v=1"></script>',meta('og:type','website'),meta('og:site_name','RasterRelay'),meta('og:locale','ja_JP'),meta('og:title',title),meta('og:description',description),meta('og:url',url),meta('og:image',image),meta('og:image:type','image/png'),meta('og:image:width','1200'),meta('og:image:height','630'),meta('og:image:alt','RasterRelay — Image tools in your browser'),twitter('twitter:card','summary_large_image'),twitter('twitter:title',title),twitter('twitter:description',description),twitter('twitter:image',image),structured,'<script type="module" src="'+prefix+'assets/pwa.js?v=1"></script>'].filter(Boolean).join('\n');
  const links=[['','画像加工'],['convert/','変換一覧'],['gif-maker/','GIF作成'],['gif-splitter/','GIF分解']];
- const nav='<nav class="header-nav" aria-label="メインナビゲーション">'+links.map(([route,label])=>'<a href="'+prefix+route.replace(/^$/,'./')+'"'+(url===config.base+route?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
+ const nav='<nav class="header-nav" aria-label="メインナビゲーション">'+links.map(([route,label])=>'<a href="'+prefix+route+'"'+(url===config.base+route?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>';
  const settings='<details class="app-settings"><summary>設定</summary><div class="app-settings-panel"><label for="theme-preference">外観<select id="theme-preference"><option value="auto">システム設定に従う</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label></div></details>';
  return html.replace('</div></header>','<!-- app-shell:start -->'+nav+settings+'<!-- app-shell:end --></div></header>').replace('</head>','<!-- shared-head:start -->\n'+common+'\n<!-- shared-head:end -->\n</head>');
 }

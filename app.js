@@ -1,5 +1,5 @@
-import './assets/help.js?v=15765b0b';
-import { accepts, limits, settingsValid, processImage, outputName, qualitySupported, decodeSource } from './assets/image.js?v=15765b0b';
+import './assets/help.js?v=2b16c8b1';
+import { accepts, limits, settingsValid, processImage, outputName, qualitySupported, decodeSource } from './assets/image.js?v=2b16c8b1';
 const $ = id => document.getElementById(id);
 const rows = [];
 const sourceMime = document.body.dataset.sourceMime;
