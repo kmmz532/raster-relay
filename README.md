@@ -1,5 +1,7 @@
 # RasterRelay
 
+![RasterRelay の画面](assets/screenshot.svg)
+
 画像をブラウザ内で一括リサイズ・圧縮・形式変換する無料ツール。JPEG / PNG / WebP / TIFF / GIF / BMP / ICO / AVIF / APNG出力（GIF・APNGは単一フレーム）、BMP・GIF・ICO・AVIF・APNG等のブラウザ依存入力とTIFF入力、容量上限、プリセット、固定寸法・回転・反転・連番命名、個別プレビュー・クリップボード追加・個別/ZIP保存に対応する。アカウント・広告・課金なし。
 
 ビルド不要。ルートで静的HTTPサーバーを起動する。
